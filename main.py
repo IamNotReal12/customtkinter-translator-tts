@@ -18,6 +18,9 @@ class TranslatorApp(kc.CTk):
 
         Imagen_Boton = Image.open("Arrow.png")
         Imagen_Boton_Audio = Image.open("Blue_Audio.png")
+        imagen_boton_borrar = Image.open("caneca.png")
+        
+        self.Imagen_Boton_Delete = kc.CTkImage(dark_image=imagen_boton_borrar,light_image=imagen_boton_borrar,size=(40,40))
 
         self.Imagen_Boton_Audio = kc.CTkImage(
             dark_image=Imagen_Boton_Audio, light_image=Imagen_Boton_Audio, size=(40, 40)
@@ -87,7 +90,7 @@ class TranslatorApp(kc.CTk):
         self.StuffFrame.place(rely=0.5, relx=0.5, anchor="center")
         self.StuffFrame.grid_propagate(False)
         self.StuffFrame.grid_columnconfigure(0, weight=1)
-        self.StuffFrame.grid_rowconfigure(0, weight=1)
+        self.StuffFrame.grid_rowconfigure((0,1,2), weight=1)
 
         self.SwicthButton = kc.CTkButton(
             self.StuffFrame,
@@ -116,6 +119,19 @@ class TranslatorApp(kc.CTk):
             command=self.AudioPlay
         )
         self.AudioButton.grid(row=1, column=0, pady=(20))
+        self.DeleteButton = kc.CTkButton(
+                    self.StuffFrame,
+                    text="",
+                    image=self.Imagen_Boton_Delete,
+                    anchor="center",
+                    width=40,
+                    height=40,
+                    fg_color="transparent",
+                    hover_color=("#D1D1D6", "#48484A"),
+                    corner_radius=20,
+                    command=self.DeleteData
+                )
+        self.DeleteButton.grid(row=2, column=0, sticky="n", pady=(20))
 
         self.TextSpanishBox = kc.CTkTextbox(
             self.InitialTextFrame,
@@ -145,14 +161,23 @@ class TranslatorApp(kc.CTk):
     def Spanish_to_English(self):
         global Texto_traducido
         
-        Spanish_text = self.TextSpanishBox.get("1.0","end")
+
+        Spanish_text = self.TextSpanishBox.get("1.0", "end-1c").strip()
         
-        if Spanish_text:
-            self.TextEnglishBox.configure(state="normal")
-            Texto_traducido = GoogleTranslator(source="es" ,target="en").translate(Spanish_text)
-            self.TextEnglishBox.delete("1.0","end")
-            self.TextEnglishBox.insert("1.0",Texto_traducido)
-            self.TextEnglishBox.configure(state="disabled")
+      
+        if Spanish_text and Spanish_text != "Escribe el texto a traducir...":
+            try:
+                self.TextEnglishBox.configure(state="normal")
+                Texto_traducido = GoogleTranslator(source="es", target="en").translate(Spanish_text)
+                self.TextEnglishBox.delete("1.0", "end")
+                self.TextEnglishBox.insert("1.0", Texto_traducido)
+                self.TextEnglishBox.configure(state="disabled")
+            except Exception as e:
+                self.TextEnglishBox.configure(state="normal")
+                self.TextEnglishBox.delete("1.0", "end")
+                self.TextEnglishBox.insert("1.0", "Error al traducir. Inténtalo de nuevo.")
+                self.TextEnglishBox.configure(state="disabled")
+                print(f"Error de traducción: {e}")
     def AudioPlay(self):
         Audio_Data = gTTS(text=Texto_traducido,lang="en")
         
@@ -168,8 +193,22 @@ class TranslatorApp(kc.CTk):
         mixer.music.unload()
         
         os.remove("AudioT.mp3")    
+    def DeleteData(self):
+        global Texto_traducido
         
+        self.TextSpanishBox.delete("1.0", "end")
+        self.TextSpanishBox.insert("1.0", "Escribe el texto a traducir...")
+        self.TextSpanishBox.configure(text_color="gray")
+        
+     
+        self.TextEnglishBox.configure(state="normal")
+        self.TextEnglishBox.delete("1.0", "end")
+        self.TextEnglishBox.configure(state="disabled")
+        
+   
+        Texto_traducido = ""
             
 
 App = TranslatorApp()
 App.mainloop()
+
